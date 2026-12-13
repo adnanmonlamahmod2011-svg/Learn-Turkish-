@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعلم التركية</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial,sans-serif}
+body{margin:0;background:#f4f1ea;color:#222}
+header{background:#c8102e;color:#fff;padding:14px;text-align:center}
+header h1{margin:0;font-size:20px}
+#stats{display:flex;justify-content:space-around;margin-top:8px;font-size:15px}
+main{max-width:480px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #0002;text-align:center}
+.menu button,.opt,.check{display:block;width:100%;padding:16px;margin:10px 0;border:none;border-radius:12px;font-size:18px;background:#c8102e;color:#fff}
+.opt{background:#fff;color:#222;border:2px solid #ddd}
+.opt.ok{background:#2e9e4f;color:#fff;border-color:#2e9e4f}
+.opt.bad{background:#d33;color:#fff;border-color:#d33}
+.word{font-size:30px;font-weight:bold;margin:10px 0}
+.back{background:none;color:#c8102e;border:none;font-size:16px;margin-bottom:8px}
+input{width:100%;padding:14px;font-size:20px;border-radius:12px;border:2px solid #ddd;text-align:center;direction:ltr}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:16px 6px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:18px}
+.tile.sel{border-color:#c8102e;background:#fde8eb}
+.tile.done{visibility:hidden}
+.msg{min-height:26px;font-weight:bold;margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>🇹🇷 تعلم التركية</h1>
+<div id="stats"><span>⭐ النقاط: <b id="pts">0</b></span><span>🔥 المستوى: <b id="lvl">1</b></span></div></header>
+<main id="app"></main>
+<script>
+const WORDS=[
+["merhaba","مرحبا"],["teşekkürler","شكرا"],["evet","نعم"],["hayır","لا"],
+["su","ماء"],["ekmek","خبز"],["kitap","كتاب"],["ev","بيت"],
+["araba","سيارة"],["okul","مدرسة"],["arkadaş","صديق"],["anne","أم"],
+["baba","أب"],["güzel","جميل"],["büyük","كبير"],["küçük","صغير"],
+["gün","يوم"],["gece","ليل"],["şehir","مدينة"],["para","مال"],
+["çay","شاي"],["süt","حليب"],["elma","تفاحة"],["kedi","قطة"],
+["köpek","كلب"],["yol","طريق"],["sevgi","حب"],["zaman","وقت"]
+];
+let S=JSON.parse(localStorage.getItem("trk")||'{"pts":0}');
+const app=document.getElementById("app");
+function save(){localStorage.setItem("trk",JSON.stringify(S));
+document.getElementById("pts").textContent=S.pts;
+document.getElementById("lvl").textContent=1+Math.floor(S.pts/50)}
+function add(n){S.pts+=n;save()}
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){return a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1])}
+function norm(s){return s.trim().toLowerCase().replace(/İ/g,"i").replace(/I/g,"ı")}
+
+function home(){
+app.innerHTML=`<div class="card"><h2>اختار لعبة</h2><div class="menu">
+<button onclick="quiz()">🎯 اختيار من متعدد</button>
+<button onclick="match()">🧩 مطابقة الكلمات</button>
+<button onclick="typing()">⌨️ اكتب الجواب</button>
+</div></div>`}
+
+function quiz(){
+const w=rnd(WORDS);
+const wrong=shuffle(WORDS.filter(x=>x!==w)).slice(0,3);
+const opts=shuffle([w,...wrong]);
+app.innerHTML=`<button class="back" onclick="home()">→ رجوع</button>
+<div class="card"><div>شو معنى هالكلمة؟</div><div class="word">${w[0]}</div>
+${opts.map((o,i)=>`<button class="opt" data-i="${i}">${o[1]}</button>`).join("")}
+<div class="msg" id="msg"></div></div>`;
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+const o=opts[b.dataset.i];
+document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+if(o===w){b.classList.add("ok");add(10);msg("صح! +10 نقاط 🎉")}
+else{b.classList.add("bad");msg("غلط، الجواب: "+w[1])}
+setTimeout(quiz,1300)})}
+
+function match(){
+const set=shuffle(WORDS).slice(0,5);
+const tr=shuffle(set.map(x=>({t:x[0],k:x[0],side:"tr"})));
+const ar=shuffle(set.map(x=>({t:x[1],k:x[0],side:"ar"})));
+let sel=null,left=5;
+app.innerHTML=`<button class="back" onclick="home()">→ رجوع</button>
+<div class="card"><div>طابق الكلمة التركية مع معناها</div>
+<div class="grid" id="g"></div><div class="msg" id="msg"></div></div>`;
+const g=document.getElementById("g");
+const all=[];
+for(let i=0;i<5;i++){all.push(tr[i],ar[i])}
+all.forEach(c=>{
+const b=document.createElement("button");b.className="tile";b.textContent=c.t;
+b.onclick=()=>{
+if(b.classList.contains("done"))return;
+if(!sel){sel={c,b};b.classList.add("sel");return}
+if(sel.b===b){b.classList.remove("sel");sel=null;return}
+if(sel.c.k===c.k&&sel.c.side!==c.side){
+sel.b.classList.add("done");b.classList.add("done");add(5);left--;
+msg("ممتاز! +5");if(left===0){add(10);msg("خلصت اللعبة! +10 مكافأة 🏆");setTimeout(match,1600)}
+}else{msg("مو مطابق، جرب تاني");sel.b.classList.remove("sel")}
+sel=null};
+g.appendChild(b)})}
+
+function typing(){
+const w=rnd(WORDS);
+app.innerHTML=`<button class="back" onclick="home()">→ رجوع</button>
+<div class="card"><div>اكتب الكلمة بالتركي</div><div class="word">${w[1]}</div>
+<input id="in" autocomplete="off" autocapitalize="none" placeholder="...">
+<button class="check" id="ck">تحقق</button><div class="msg" id="msg"></div></div>`;
+const inp=document.getElementById("in");inp.focus();
+const go=()=>{
+if(norm(inp.value)===norm(w[0])){add(15);msg("صح! +15 نقطة 🎉")}
+else msg("غلط، الجواب: "+w[0]);
+document.getElementById("ck").disabled=true;setTimeout(typing,1400)};
+document.getElementById("ck").onclick=go;
+inp.onkeydown=e=>{if(e.key==="Enter")go()}}
+
+function msg(t){const m=document.getElementById("msg");if(m)m.textContent=t}
+save();home();
+</script>
+</body>
+</html>
